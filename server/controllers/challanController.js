@@ -190,6 +190,8 @@ exports.getDocument = async (req, res) => {
     });
 
     res.set("Content-Type", challan.document.contentType);
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Content-Security-Policy", "sandbox");
     res.send(challan.document.data);
   } catch (err) {
     logger.log({

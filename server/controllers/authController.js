@@ -35,7 +35,7 @@ exports.loginUser = async (req, res) => {
         details: {},
         level: "warn",
       });
-      return res.status(400).json({ error: "Invalid email" });
+      return res.status(400).json({ error: "Invalid email or password." });
     }
 
     if (user.isActive === false) {
@@ -66,7 +66,7 @@ exports.loginUser = async (req, res) => {
         details: {},
         level: "warn",
       });
-      return res.status(400).json({ error: "Invalid password." });
+      return res.status(400).json({ error: "Invalid email or password." });
     }
 
     const token = jwt.sign(

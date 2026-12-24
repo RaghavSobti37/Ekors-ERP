@@ -2018,8 +2018,13 @@ exports.updateTicket_IndexLogic = async (req, res) => {
 
 exports.serveFile_IndexLogic = (req, res) => {
   const user = req.user || null;
-  const filename = req.params.filename;
-  const ticketId = req.params.ticketId; // Assuming ticketId is part of the path for ticket-specific files
+  // Strip any directory components so the request cannot escape the uploads folder.
+  const filename = path.basename(String(req.params.filename || ""));
+  const rawTicketId = req.params.ticketId; // Assuming ticketId is part of the path for ticket-specific files
+  const ticketId = rawTicketId && /^[a-fA-F0-9]{24}$/.test(rawTicketId) ? rawTicketId : undefined;
+  if (!filename || filename === "." || filename === "..") {
+    return res.status(400).send("Invalid file name");
+  }
 
   // Construct path to ticket-specific upload folder
   const filePath = ticketId

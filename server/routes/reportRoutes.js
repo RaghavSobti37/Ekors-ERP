@@ -9,10 +9,18 @@ const {
 } = require("../controllers/reportController");
 const auth = require("../middleware/auth");
 
+// A user's report is visible to that user, admins and super-admins only.
+const canViewUserReport = (req, res, next) => {
+  const role = req.user && req.user.role;
+  const isSelf = req.user && String(req.user._id) === String(req.params.userId);
+  if (isSelf || role === "admin" || role === "super-admin") return next();
+  return res.status(403).json({ success: false, error: "Forbidden" });
+};
+
 // @desc    Get user report data
 // @route   GET /api/reports/users/:userId
 // @access  Private (Admin/Super-Admin)
-router.get("/users/:userId", auth, (req, res, next) => {  // Keep existing middleware structure if other logic is there
+router.get("/users/:userId", auth, canViewUserReport, (req, res, next) => {  // Keep existing middleware structure if other logic is there
   console.log(
     `[reportRoutes.js] Route HIT: GET /api/reports/users/:userId`
   );
@@ -29,6 +37,7 @@ router.get("/users/:userId", auth, (req, res, next) => {  // Keep existing middl
 router.get(
   "/users/:userId/export-excel",
   auth,
+  canViewUserReport,
   exportUserReportToExcel
 );
 
@@ -36,7 +45,7 @@ router.get(
 // @route   GET /api/reports/users/:userId/generate-pdf
 // @access  Private (Admin/Super-Admin)
 router.get(
-  "/users/:userId/generate-pdf", auth, (req, res, next) => {     console.log(
+  "/users/:userId/generate-pdf", auth, canViewUserReport, (req, res, next) => {     console.log(
       `[reportRoutes.js] Route HIT: GET /api/reports/users/:userId/generate-pdf`
     );
     console.log(

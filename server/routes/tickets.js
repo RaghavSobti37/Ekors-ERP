@@ -4,6 +4,7 @@ const router = express.Router();
 const Ticket = require("../models/opentickets");
 const auth = require("../middleware/auth");
 const multer = require("multer");
+const mongoose = require("mongoose");
 const path = require("path");
 const fs = require("fs-extra");
 const ticketController = require("../controllers/ticketController");
@@ -42,6 +43,19 @@ const fileFilter = (req, file, cb) => {
   } else {
     cb(new Error("Invalid file type"), false);
   }
+};
+
+// Only accept real ObjectIds as ticket ids (they are used to build upload paths).
+const validateTicketId = (req, res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id) || !/^[a-fA-F0-9]{24}$/.test(req.params.id)) {
+    return res.status(400).json({ error: "Invalid ticket ID" });
+  }
+  next();
+};
+
+const requireSuperAdmin = (req, res, next) => {
+  if (req.user && req.user.role === "super-admin") return next();
+  return res.status(403).json({ error: "Forbidden" });
 };
 
 const upload = multer({
@@ -187,6 +201,7 @@ router.delete("/:id", auth, ticketController.deleteTicket);
 router.post(
   "/:id/documents",
   auth,
+  validateTicketId,
   upload.single("document"),
     // Add Multer error handling middleware
   (err, req, res, next) => {
@@ -455,16 +470,16 @@ router.get(
   ticketController.checkExistingTicket
 );
 
-router.get("/from-index/all", ticketController.getAllTickets_IndexLogic);
-router.post("/from-index/create", ticketController.createTicket_IndexLogic);
+router.get("/from-index/all", auth, requireSuperAdmin, ticketController.getAllTickets_IndexLogic);
+router.post("/from-index/create", auth, ticketController.createTicket_IndexLogic);
 // router.post(
 //   "/from-index/:id/documents",
 //   auth,
 //   upload.single("document"),
 //   ticketController.uploadDocument_IndexLogic
 // );
-router.put("/from-index/:id", ticketController.updateTicket_IndexLogic);
-router.get("/serve-file/:filename", ticketController.serveFile_IndexLogic);
+router.put("/from-index/:id", auth, requireSuperAdmin, validateTicketId, ticketController.updateTicket_IndexLogic);
+router.get("/serve-file/:filename", auth, ticketController.serveFile_IndexLogic);
 
 // Route for creating a ticket directly from a quotation ID
 router.post("/from-quotation/:quotationId", auth, ticketController.createTicketFromQuotation);

@@ -6,6 +6,19 @@ const cors = require('cors');
 const logger = require('./logger');
 require('dotenv').config();
 
+// Fail closed: never start without the secrets the server depends on.
+// (JWT_SECRET signs and verifies every login token.)
+for (const key of ['JWT_SECRET', 'MONGO_URI']) {
+  if (!process.env[key]) {
+    console.error(`[FATAL] Missing required environment variable ${key}. Refusing to start.`);
+    process.exit(1);
+  }
+}
+if (process.env.JWT_SECRET.length < 32) {
+  // A short secret is weak but not fatal: warn instead of taking the live server down.
+  console.warn('[WARN] JWT_SECRET is shorter than 32 characters. Set a longer random secret.');
+}
+
 const connectDB = require('./db.js');
 // Routes
 const companyRoutes = require('./routes/CompanyRoutes.js');
